@@ -1,0 +1,76 @@
+{% extends "base/layout.html" %}
+{% block title %}Upload Dataset — ElectroSense ML{% endblock %}
+{% block page_title %}Dataset Upload{% endblock %}
+{% block page_subtitle %}Manage CSV Sensor Datasets{% endblock %}
+
+{% block content %}
+<div class="row g-4 justify-content-center">
+  <div class="col-lg-6">
+    <div class="card fade-up">
+      <div class="card-header">
+        <i class="bi bi-cloud-arrow-up" style="color:var(--accent);"></i>
+        <h6 class="card-title">Upload Sensor CSV</h6>
+      </div>
+      <div class="card-body text-center py-5">
+        <form method="post" enctype="multipart/form-data" action="{% url 'dataset:upload' %}">
+          {% csrf_token %}
+          <div class="mb-4">
+            <div class="border border-dashed border-2 rounded-3 p-5" style="border-color: var(--border) !important; background: var(--bg-secondary);">
+              <i class="bi bi-file-earmark-spreadsheet" style="font-size: 48px; color: var(--accent);"></i>
+              <h5 class="mt-3" style="color: var(--text-primary);">Drag and drop your CSV file here</h5>
+              <p style="font-size: 12px; color: var(--text-muted);">Only CSV files are supported</p>
+              <input type="file" name="csv_file" class="form-control mt-3" accept=".csv" required>
+            </div>
+          </div>
+          <button type="submit" class="btn-accent w-100 py-3" onclick="showLoading('Uploading dataset...')">
+            <i class="bi bi-upload"></i> UPLOAD DATASET
+          </button>
+        </form>
+        {% if dataset_exists %}
+        <div class="mt-3">
+          <a href="{% url 'dataset:preview' %}" class="btn-ghost d-inline-block w-100 py-2">
+            <i class="bi bi-eye"></i> View Current Active Dataset
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card fade-up delay-1">
+      <div class="card-header">
+        <i class="bi bi-clock-history" style="color:var(--accent2);"></i>
+        <h6 class="card-title">Upload History</h6>
+      </div>
+      <div class="card-body">
+        {% if datasets %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>Dataset Filename</th>
+                <th>Uploaded At</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for d in datasets %}
+              <tr>
+                <td style="color: var(--text-primary); font-family: 'Space Mono', monospace;">{{ d.filename }}</td>
+                <td style="color: var(--text-secondary);">{{ d.uploaded_at|date:"Y-m-d H:i" }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4" style="color: var(--text-muted);">
+          <i class="bi bi-folder-x" style="font-size: 32px;"></i>
+          <p class="mt-2">No upload records in database.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

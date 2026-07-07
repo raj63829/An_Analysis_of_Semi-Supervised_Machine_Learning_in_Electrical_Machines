@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Register — ElectroSense ML</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:opsz,wght@9..40,300;9..40,500;9..40,700&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --bg:#080b14;--card:#0d1117;--border:#1e2d45;--accent:#00d4ff;--text:#f0f4f8;--muted:#8899aa; }
+body { min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);font-family:'DM Sans',sans-serif;position:relative;overflow:hidden; }
+.bg-grid { position:fixed;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:40px 40px;opacity:.3;pointer-events:none; }
+.auth-card { background:var(--card);border:1px solid var(--border);border-radius:16px;padding:40px;width:100%;max-width:440px;position:relative;z-index:1;animation:slideUp .4s ease; }
+@keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:none} }
+.brand { text-align:center;margin-bottom:28px; }
+.brand-icon { width:50px;height:50px;background:linear-gradient(135deg,#7c3aed,var(--accent));border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:12px; }
+.brand h1 { font-family:'Space Mono',monospace;font-size:18px;font-weight:700;color:var(--text); }
+.brand p { font-size:12px;color:var(--muted);margin-top:4px; }
+label { display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px;letter-spacing:.5px; }
+input { width:100%;background:#111827;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px 14px;font-size:14px;font-family:inherit;transition:border-color .2s;outline:none; }
+input:focus { border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,.12); }
+.form-group { margin-bottom:16px; }
+.btn-primary { width:100%;padding:12px;background:linear-gradient(135deg,#7c3aed,#5b21b6);border:none;border-radius:8px;font-family:'Space Mono',monospace;font-size:13px;font-weight:700;color:#fff;cursor:pointer;transition:all .2s;margin-top:8px;letter-spacing:.5px; }
+.btn-primary:hover { transform:translateY(-1px);box-shadow:0 6px 24px rgba(124,58,237,.4); }
+.auth-footer { text-align:center;margin-top:20px;font-size:13px;color:var(--muted); }
+.auth-footer a { color:var(--accent);text-decoration:none; }
+.error-msg { background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:10px 14px;font-size:13px;color:#fca5a5;margin-bottom:16px; }
+.divider { border-top:1px solid var(--border);margin:20px 0; }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="auth-card">
+  <div class="brand">
+    <div class="brand-icon">🔬</div>
+    <h1>Create Account</h1>
+    <p>Join ElectroSense ML Platform</p>
+  </div>
+  {% if messages %}{% for m in messages %}<div class="error-msg">{{ m }}</div>{% endfor %}{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-group">
+      <label>USERNAME</label>
+      <input type="text" name="username" placeholder="Choose a username" required/>
+    </div>
+    <div class="form-group">
+      <label>EMAIL</label>
+      <input type="email" name="email" placeholder="your@email.com"/>
+    </div>
+    <div class="form-group">
+      <label>PASSWORD</label>
+      <input type="password" name="password1" placeholder="Create password" required/>
+    </div>
+    <div class="form-group">
+      <label>CONFIRM PASSWORD</label>
+      <input type="password" name="password2" placeholder="Repeat password" required/>
+    </div>
+    <button type="submit" class="btn-primary">CREATE ACCOUNT →</button>
+  </form>
+  <div class="divider"></div>
+  <div class="auth-footer">Already have an account? <a href="{% url 'accounts:login' %}">Sign in</a></div>
+</div>
+</body>
+</html>

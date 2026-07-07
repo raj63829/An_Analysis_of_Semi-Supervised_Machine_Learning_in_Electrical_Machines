@@ -1,0 +1,338 @@
+{% extends "base/layout.html" %}
+{% block title %}Dashboard — ElectroSense ML{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Electrical Machine Fault Diagnosis Overview{% endblock %}
+
+{% block content %}
+{% load static %}
+
+{# ── 5 Specification-Required Dashboard Stat Cards ─────────────────── #}
+<div class="row g-3 mb-4 fade-up">
+
+  {# Card 1: Total Machines #}
+  <div class="col-6 col-md col-lg">
+    <div class="stat-card accent1 h-100">
+      <div class="stat-icon"><i class="bi bi-hdd-stack-fill"></i></div>
+      <div class="stat-label">Total Machines</div>
+      <div class="stat-value">{{ total_machines|default:"0" }}</div>
+      <div class="stat-sub">Distinct machine IDs predicted</div>
+    </div>
+  </div>
+
+  {# Card 2: Healthy Machines #}
+  <div class="col-6 col-md col-lg">
+    <div class="stat-card accent4 h-100">
+      <div class="stat-icon"><i class="bi bi-check-circle-fill"></i></div>
+      <div class="stat-label">Healthy Machines</div>
+      <div class="stat-value">{{ healthy_machines|default:"0" }}</div>
+      <div class="stat-sub">No fault detected</div>
+    </div>
+  </div>
+
+  {# Card 3: Faulty Machines #}
+  <div class="col-6 col-md col-lg">
+    <div class="stat-card accent2 h-100">
+      <div class="stat-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+      <div class="stat-label">Faulty Machines</div>
+      <div class="stat-value">{{ faulty_machines|default:"0" }}</div>
+      <div class="stat-sub">Fault condition detected</div>
+    </div>
+  </div>
+
+  {# Card 4: Best Model Accuracy #}
+  <div class="col-6 col-md col-lg">
+    <div class="stat-card accent3 h-100">
+      <div class="stat-icon"><i class="bi bi-bullseye"></i></div>
+      <div class="stat-label">Accuracy</div>
+      <div class="stat-value">
+        {% if best_accuracy %}{{ best_accuracy }}%{% else %}N/A{% endif %}
+      </div>
+      <div class="stat-sub">
+        {% if best_run %}{{ best_run.model_name|truncatechars:20 }}{% else %}Train a model first{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# Card 5: Total Predictions #}
+  <div class="col-6 col-md col-lg">
+    <div class="stat-card h-100" style="border-top: 2px solid #f59e0b;">
+      <div class="stat-icon" style="color:#f59e0b;"><i class="bi bi-lightning-charge-fill"></i></div>
+      <div class="stat-label">Predictions</div>
+      <div class="stat-value" style="color:#f59e0b;">{{ total_preds|default:"0" }}</div>
+      <div class="stat-sub">Total diagnoses run</div>
+    </div>
+  </div>
+
+</div>
+
+{% if best_run %}
+<div class="card mb-4 fade-up delay-1" style="border-color:rgba(0,212,255,.3);">
+  <div class="card-body" style="padding:20px 24px;">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+      <div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:6px;">🏆 Best Performing Model</div>
+        <div style="font-family:'Space Mono',monospace;font-size:18px;font-weight:700;color:var(--accent);">{{ best_run.model_name }}</div>
+      </div>
+      <div class="d-flex gap-3 flex-wrap">
+        <div class="metric-badge">
+          <span class="val" style="color:var(--accent);">{{ best_run.accuracy }}%</span>
+          <span class="lbl">Accuracy</span>
+        </div>
+        <div class="metric-badge">
+          <span class="val" style="color:#10b981;">{{ best_run.f1_score }}%</span>
+          <span class="lbl">F1-Score</span>
+        </div>
+        <div class="metric-badge">
+          <span class="val" style="color:#7c3aed;">{{ best_run.precision }}%</span>
+          <span class="lbl">Precision</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4 fade-up delay-2">
+  <!-- Fault Distribution Pie -->
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header">
+        <i class="bi bi-pie-chart-fill" style="color:var(--accent);"></i>
+        <h6 class="card-title">Fault Distribution</h6>
+      </div>
+      <div class="card-body">
+        <div class="chart-wrap" style="height:240px;">
+          <canvas id="faultPieChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Motor Type Distribution -->
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header">
+        <i class="bi bi-bar-chart-fill" style="color:var(--accent2);"></i>
+        <h6 class="card-title">Motor Type Distribution</h6>
+      </div>
+      <div class="card-body">
+        <div class="chart-wrap" style="height:240px;">
+          <canvas id="motorBarChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Healthy vs Faulty -->
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header">
+        <i class="bi bi-circle-half" style="color:var(--accent4);"></i>
+        <h6 class="card-title">Health Ratio</h6>
+      </div>
+      <div class="card-body d-flex flex-column align-items-center justify-content-center">
+        <div class="chart-wrap" style="height:200px;width:200px;">
+          <canvas id="healthDoughnut"></canvas>
+        </div>
+        <div class="d-flex gap-3 mt-2">
+          <span style="font-size:12px;color:#10b981;">● Healthy {{ stats.healthy_pct }}%</span>
+          <span style="font-size:12px;color:#ef4444;">● Faulty {{ stats.faulty_pct }}%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4 fade-up delay-3">
+  <!-- Temperature Trend -->
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <i class="bi bi-thermometer-half" style="color:var(--accent2);"></i>
+        <h6 class="card-title">Temperature Trend (Avg by Segment)</h6>
+      </div>
+      <div class="card-body">
+        <div class="chart-wrap">
+          <canvas id="tempLineChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Model Comparison if trained -->
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <i class="bi bi-robot" style="color:var(--accent3);"></i>
+        <h6 class="card-title">Trained Model Accuracy</h6>
+      </div>
+      <div class="card-body">
+        {% if runs %}
+        <div class="chart-wrap">
+          <canvas id="modelAccChart"></canvas>
+        </div>
+        {% else %}
+        <div style="text-align:center;padding:40px 20px;color:var(--text-muted);">
+          <div style="font-size:40px;margin-bottom:12px;">🤖</div>
+          <div style="font-size:14px;">No models trained yet.</div>
+          <a href="{% url 'training:home' %}" style="color:var(--accent);font-size:13px;text-decoration:none;margin-top:8px;display:block;">→ Go to Training</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Predictions -->
+{% if recent_preds %}
+<div class="card fade-up delay-4">
+  <div class="card-header">
+    <i class="bi bi-clock-history" style="color:var(--accent);"></i>
+    <h6 class="card-title">Recent Predictions</h6>
+    <a href="{% url 'prediction:history' %}" style="margin-left:auto;font-size:12px;color:var(--accent);text-decoration:none;">View All →</a>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <table class="table mb-0">
+      <thead><tr><th>Fault</th><th>Confidence</th><th>Model</th><th>Time</th></tr></thead>
+      <tbody>
+        {% for p in recent_preds %}
+        <tr>
+          <td>
+            <span class="badge-status {% if p.predicted_fault == 'Healthy' %}healthy{% elif 'Fault' in p.predicted_fault or 'Rotor' in p.predicted_fault or 'Stator' in p.predicted_fault %}faulty{% else %}warning{% endif %}">
+              {% if p.predicted_fault == 'Healthy' %}✅{% else %}⚠️{% endif %}
+              {{ p.predicted_fault|cut:"_" }}
+            </span>
+          </td>
+          <td style="font-family:'Space Mono',monospace;font-size:12px;">
+            {% if p.confidence %}{{ p.confidence }}%{% else %}—{% endif %}
+          </td>
+          <td style="font-size:12px;color:var(--text-muted);">{{ p.model_key }}</td>
+          <td style="font-size:12px;color:var(--text-muted);">{{ p.created_at|timesince }} ago</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CHART_DATA = {{ chart_data|safe }};
+const accentColors = ['#00d4ff','#ff6b35','#7c3aed','#10b981','#f59e0b','#ef4444','#06b6d4','#8b5cf6','#ec4899','#84cc16'];
+
+// Fault pie
+new Chart(document.getElementById('faultPieChart'), {
+  type: 'pie',
+  data: {
+    labels: CHART_DATA.fault_labels,
+    datasets: [{
+      data: CHART_DATA.fault_values,
+      backgroundColor: accentColors,
+      borderColor: '#0d1117',
+      borderWidth: 2,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom', labels: { padding: 12, font: { size: 11 }, color: '#8899aa' } }
+    }
+  }
+});
+
+// Motor bar
+new Chart(document.getElementById('motorBarChart'), {
+  type: 'bar',
+  data: {
+    labels: CHART_DATA.motor_labels,
+    datasets: [{
+      label: 'Count',
+      data: CHART_DATA.motor_values,
+      backgroundColor: ['#00d4ff','#ff6b35','#7c3aed'],
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { grid: { color: '#1e2d45' }, ticks: { color: '#8899aa' } },
+      x: { grid: { display: false }, ticks: { color: '#8899aa' } }
+    }
+  }
+});
+
+// Health doughnut
+new Chart(document.getElementById('healthDoughnut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Healthy', 'Faulty'],
+    datasets: [{
+      data: [{{ stats.healthy|default:25000 }}, {{ stats.faulty|default:25000 }}],
+      backgroundColor: ['#10b981','#ef4444'],
+      borderColor: '#0d1117',
+      borderWidth: 3,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '65%',
+    plugins: { legend: { display: false } }
+  }
+});
+
+// Temp line
+if (CHART_DATA.temp_trend.length) {
+  new Chart(document.getElementById('tempLineChart'), {
+    type: 'line',
+    data: {
+      labels: CHART_DATA.temp_labels,
+      datasets: [{
+        label: 'Avg Temperature (°C)',
+        data: CHART_DATA.temp_trend,
+        borderColor: '#ff6b35',
+        backgroundColor: 'rgba(255,107,53,.1)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 3,
+        pointBackgroundColor: '#ff6b35',
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { grid: { color: '#1e2d45' }, ticks: { color: '#8899aa' } },
+        x: { grid: { display: false }, ticks: { color: '#8899aa', maxTicksLimit: 8 } }
+      }
+    }
+  });
+}
+
+// Model accuracy bar
+{% if runs %}
+new Chart(document.getElementById('modelAccChart'), {
+  type: 'bar',
+  data: {
+    labels: [{% for r in runs %}'{{ r.model_name|truncatechars:18 }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [{
+      label: 'Accuracy (%)',
+      data: [{% for r in runs %}{{ r.accuracy }}{% if not forloop.last %},{% endif %}{% endfor %}],
+      backgroundColor: ['#00d4ff','#ff6b35','#7c3aed','#10b981'],
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { min: 50, max: 100, grid: { color: '#1e2d45' }, ticks: { color: '#8899aa' } },
+      x: { grid: { display: false }, ticks: { color: '#8899aa', font: { size: 10 } } }
+    }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

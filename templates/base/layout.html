@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>{% block title %}ElectroSense ML{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;1,9..40,300&display=swap" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet"/>
+<style>
+:root {
+  --bg-primary: #080b14;
+  --bg-secondary: #0d1117;
+  --bg-card: #111827;
+  --bg-card-hover: #161f30;
+  --border: #1e2d45;
+  --accent: #00d4ff;
+  --accent2: #ff6b35;
+  --accent3: #7c3aed;
+  --accent4: #10b981;
+  --text-primary: #f0f4f8;
+  --text-secondary: #8899aa;
+  --text-muted: #4a5568;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --success: #10b981;
+  --nav-width: 240px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  display: flex;
+}
+
+/* ── Sidebar ─────────────────────────────── */
+.sidebar {
+  width: var(--nav-width);
+  min-height: 100vh;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; left: 0;
+  z-index: 100;
+  transition: transform .3s ease;
+}
+
+.sidebar-brand {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-brand .brand-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent), var(--accent3));
+  border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 18px; margin-right: 10px;
+}
+.brand-name {
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.5px;
+}
+.brand-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.nav-section {
+  padding: 16px 12px 4px;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  margin: 2px 8px;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all .2s ease;
+}
+.nav-link i { font-size: 16px; width: 20px; text-align: center; }
+.nav-link:hover { background: var(--bg-card); color: var(--text-primary); }
+.nav-link.active {
+  background: rgba(0,212,255,.12);
+  color: var(--accent);
+  border-left: 3px solid var(--accent);
+  margin-left: 5px;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 16px;
+  border-top: 1px solid var(--border);
+}
+.user-badge {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px; border-radius: 8px;
+  background: var(--bg-card);
+}
+.user-avatar {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--accent3), var(--accent));
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: white;
+}
+.user-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.user-role { font-size: 10px; color: var(--text-muted); }
+
+/* ── Main content ────────────────────────── */
+.main-content {
+  margin-left: var(--nav-width);
+  flex: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 28px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+}
+.topbar-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.topbar-sub { font-size: 12px; color: var(--text-muted); }
+
+.page-body {
+  padding: 28px;
+  flex: 1;
+}
+
+/* ── Cards ───────────────────────────────── */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.card-header {
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+  padding: 16px 20px;
+  display: flex; align-items: center; gap: 10px;
+}
+.card-header .card-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--text-primary);
+  margin: 0;
+}
+.card-body { padding: 20px; }
+
+/* ── Stat cards ──────────────────────────── */
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  transition: all .25s ease;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px;
+}
+.stat-card.accent1::before { background: var(--accent); }
+.stat-card.accent2::before { background: var(--accent2); }
+.stat-card.accent3::before { background: var(--accent3); }
+.stat-card.accent4::before { background: var(--accent4); }
+.stat-card:hover { background: var(--bg-card-hover); transform: translateY(-2px); }
+
+.stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 8px; }
+.stat-value { font-family: 'Space Mono', monospace; font-size: 28px; font-weight: 700; color: var(--text-primary); }
+.stat-sub { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+.stat-icon {
+  position: absolute; top: 16px; right: 16px;
+  font-size: 24px; opacity: .15;
+}
+
+/* ── Metric badges ───────────────────────── */
+.metric-badge {
+  display: inline-flex; flex-direction: column; align-items: center;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 20px;
+  min-width: 120px;
+}
+.metric-badge .val {
+  font-family: 'Space Mono', monospace;
+  font-size: 24px; font-weight: 700;
+}
+.metric-badge .lbl { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+/* ── Buttons ─────────────────────────────── */
+.btn-accent {
+  background: linear-gradient(135deg, var(--accent), #0099bb);
+  color: #000;
+  font-weight: 700;
+  border: none;
+  padding: 10px 24px;
+  border-radius: 8px;
+  font-size: 13px;
+  letter-spacing: 0.3px;
+  transition: all .2s ease;
+  cursor: pointer;
+}
+.btn-accent:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,212,255,.35); color: #000; }
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  padding: 9px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  transition: all .2s;
+  cursor: pointer;
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── Forms ───────────────────────────────── */
+.form-control, .form-select {
+  background: var(--bg-secondary) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-primary) !important;
+  border-radius: 8px;
+  font-size: 13px;
+  padding: 9px 14px;
+}
+.form-control:focus, .form-select:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px rgba(0,212,255,.15) !important;
+}
+.form-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+.form-range { accent-color: var(--accent); }
+
+/* ── Tables ──────────────────────────────── */
+.table {
+  color: var(--text-primary) !important;
+  --bs-table-bg: transparent !important;
+  --bs-table-color: var(--text-primary) !important;
+  --bs-table-hover-bg: rgba(255,255,255,.03) !important;
+  --bs-table-hover-color: var(--text-primary) !important;
+  border-color: var(--border) !important;
+}
+.table th {
+  font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
+  color: var(--text-secondary) !important; border-color: var(--border); padding: 10px 16px; font-weight: 600;
+  background: transparent !important;
+}
+.table td {
+  border-color: var(--border); padding: 12px 16px; font-size: 13px; vertical-align: middle;
+  background: transparent !important;
+  color: var(--text-secondary);
+}
+.table tbody tr:hover td { background: rgba(255,255,255,.02) !important; }
+
+/* ── Alerts ──────────────────────────────── */
+.alert {
+  border-radius: 10px;
+  border: 1px solid;
+  font-size: 13px;
+  padding: 12px 16px;
+}
+.alert-success { background: rgba(16,185,129,.1); border-color: rgba(16,185,129,.3); color: #6ee7b7; }
+.alert-danger { background: rgba(239,68,68,.1); border-color: rgba(239,68,68,.3); color: #fca5a5; }
+.alert-warning { background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.3); color: #fcd34d; }
+.alert-info { background: rgba(0,212,255,.1); border-color: rgba(0,212,255,.3); color: var(--accent); }
+
+/* ── Badges ──────────────────────────────── */
+.badge-status {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+}
+.badge-status.healthy { background: rgba(16,185,129,.15); color: #10b981; }
+.badge-status.faulty { background: rgba(239,68,68,.15); color: #ef4444; }
+.badge-status.warning { background: rgba(245,158,11,.15); color: #f59e0b; }
+
+/* ── Progress ────────────────────────────── */
+.progress {
+  background: var(--bg-secondary);
+  height: 6px; border-radius: 4px;
+}
+.progress-bar { border-radius: 4px; }
+
+/* ── Spinner ─────────────────────────────── */
+.loading-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(8,11,20,.85);
+  z-index: 9999;
+  flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 20px;
+}
+.loading-overlay.active { display: flex; }
+.loading-ring {
+  width: 60px; height: 60px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { font-family: 'Space Mono', monospace; font-size: 13px; color: var(--text-secondary); }
+
+/* ── Chart container ─────────────────────── */
+.chart-wrap { position: relative; height: 280px; }
+.chart-wrap canvas { max-height: 280px; }
+
+/* ── Scrollbar ───────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-primary); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ── Responsive ──────────────────────────── */
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main-content { margin-left: 0; }
+}
+
+/* ── Fade-in animations ──────────────────── */
+.fade-up {
+  animation: fadeUp .4s ease both;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.delay-1 { animation-delay: .05s; }
+.delay-2 { animation-delay: .10s; }
+.delay-3 { animation-delay: .15s; }
+.delay-4 { animation-delay: .20s; }
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-ring"></div>
+  <div class="loading-text" id="loadingText">Training model…</div>
+</div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="d-flex align-items-center">
+      <div class="brand-icon">⚡</div>
+      <div>
+        <div class="brand-name">ElectroSense</div>
+        <div class="brand-sub">ML Platform</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding: 8px 0; flex: 1; overflow-y: auto;">
+    <div class="nav-section">Overview</div>
+    <a href="{% url 'dashboard:home' %}" class="nav-link {% if request.resolver_match.app_name == 'dashboard' %}active{% endif %}">
+      <i class="bi bi-grid-1x2-fill"></i> Dashboard
+    </a>
+
+    <div class="nav-section">Data Management</div>
+    <a href="{% url 'dataset:upload' %}" class="nav-link {% if request.resolver_match.app_name == 'dataset' %}active{% endif %}">
+      <i class="bi bi-cloud-arrow-up-fill"></i> Dataset Upload
+    </a>
+    <a href="{% url 'preprocessing:home' %}" class="nav-link {% if request.resolver_match.app_name == 'preprocessing' %}active{% endif %}">
+      <i class="bi bi-gear-wide-connected"></i> Preprocessing
+    </a>
+
+    <div class="nav-section">Machine Learning</div>
+    <a href="{% url 'training:home' %}" class="nav-link {% if request.resolver_match.url_name == 'home' and request.resolver_match.app_name == 'training' %}active{% endif %}">
+      <i class="bi bi-cpu-fill"></i> Train Models
+    </a>
+    <a href="{% url 'training:compare' %}" class="nav-link {% if request.resolver_match.url_name == 'compare' %}active{% endif %}">
+      <i class="bi bi-bar-chart-fill"></i> Compare Models
+    </a>
+
+    <div class="nav-section">Diagnosis</div>
+    <a href="{% url 'prediction:home' %}" class="nav-link {% if request.resolver_match.app_name == 'prediction' and request.resolver_match.url_name == 'home' %}active{% endif %}">
+      <i class="bi bi-lightning-charge-fill"></i> Fault Prediction
+    </a>
+    <a href="{% url 'prediction:history' %}" class="nav-link {% if request.resolver_match.url_name == 'history' %}active{% endif %}">
+      <i class="bi bi-clock-history"></i> Prediction History
+    </a>
+  </div>
+
+  {% if user.is_authenticated %}
+  <div class="sidebar-footer">
+    <div class="user-badge">
+      <div class="user-avatar">{{ user.username|first|upper }}</div>
+      <div>
+        <div class="user-name">{{ user.username }}</div>
+        <div class="user-role">Researcher</div>
+      </div>
+    </div>
+    <a href="{% url 'accounts:logout' %}" class="nav-link mt-2" style="color: #ef4444;">
+      <i class="bi bi-box-arrow-right"></i> Sign Out
+    </a>
+  </div>
+  {% endif %}
+</aside>
+
+<!-- Main -->
+<div class="main-content">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">{% block page_title %}ElectroSense{% endblock %}</div>
+      <div class="topbar-sub">{% block page_subtitle %}Semi-Supervised Fault Diagnosis{% endblock %}</div>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      {% for message in messages %}
+      <span class="badge" style="background:{% if message.tags == 'error' %}rgba(239,68,68,.2);color:#ef4444{% else %}rgba(16,185,129,.2);color:#10b981{% endif %};padding:6px 12px;border-radius:6px;font-size:12px;">
+        {{ message }}
+      </span>
+      {% endfor %}
+      <button class="btn-ghost d-md-none" onclick="document.getElementById('sidebar').classList.toggle('open')">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="page-body">
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+Chart.defaults.color = '#8899aa';
+Chart.defaults.borderColor = '#1e2d45';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+function showLoading(msg) {
+  document.getElementById('loadingText').textContent = msg || 'Processing…';
+  document.getElementById('loadingOverlay').classList.add('active');
+}
+function hideLoading() {
+  document.getElementById('loadingOverlay').classList.remove('active');
+}
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sign In — ElectroSense ML</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:opsz,wght@9..40,300;9..40,500;9..40,700&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #080b14; --card: #0d1117; --border: #1e2d45;
+  --accent: #00d4ff; --text: #f0f4f8; --muted: #8899aa;
+}
+body {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg);
+  font-family: 'DM Sans', sans-serif;
+  position: relative; overflow: hidden;
+}
+.bg-grid {
+  position: fixed; inset: 0;
+  background-image: linear-gradient(var(--border) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 40px 40px;
+  opacity: .3;
+  pointer-events: none;
+}
+.bg-glow {
+  position: fixed; width: 600px; height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,212,255,.08) 0%, transparent 70%);
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.auth-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 40px;
+  width: 100%; max-width: 420px;
+  position: relative; z-index: 1;
+  animation: slideUp .4s ease;
+}
+@keyframes slideUp { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform:none; } }
+.brand {
+  text-align: center; margin-bottom: 32px;
+}
+.brand-icon {
+  width: 56px; height: 56px;
+  background: linear-gradient(135deg, var(--accent), #7c3aed);
+  border-radius: 14px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 28px; margin-bottom: 14px;
+}
+.brand h1 {
+  font-family: 'Space Mono', monospace;
+  font-size: 20px; font-weight: 700; color: var(--text);
+}
+.brand p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; letter-spacing: .5px; }
+input {
+  width: 100%;
+  background: #111827; border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text);
+  padding: 11px 14px; font-size: 14px; font-family: inherit;
+  transition: border-color .2s;
+  outline: none;
+}
+input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,212,255,.12); }
+.form-group { margin-bottom: 18px; }
+.btn-primary {
+  width: 100%; padding: 12px;
+  background: linear-gradient(135deg, var(--accent), #0099bb);
+  border: none; border-radius: 8px;
+  font-family: 'Space Mono', monospace;
+  font-size: 13px; font-weight: 700;
+  color: #000; cursor: pointer;
+  transition: all .2s;
+  margin-top: 8px;
+  letter-spacing: .5px;
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(0,212,255,.35); }
+.auth-footer { text-align: center; margin-top: 20px; font-size: 13px; color: var(--muted); }
+.auth-footer a { color: var(--accent); text-decoration: none; }
+.error-msg {
+  background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.3);
+  border-radius: 8px; padding: 10px 14px;
+  font-size: 13px; color: #fca5a5;
+  margin-bottom: 16px;
+}
+.divider { border-top: 1px solid var(--border); margin: 20px 0; }
+.hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+<div class="auth-card">
+  <div class="brand">
+    <div class="brand-icon">⚡</div>
+    <h1>ElectroSense ML</h1>
+    <p>Semi-Supervised Fault Diagnosis Platform</p>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}
+    <div class="error-msg">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-group">
+      <label>USERNAME</label>
+      <input type="text" name="username" placeholder="Enter username" required autocomplete="username"/>
+    </div>
+    <div class="form-group">
+      <label>PASSWORD</label>
+      <input type="password" name="password" placeholder="Enter password" required autocomplete="current-password"/>
+    </div>
+    <button type="submit" class="btn-primary">SIGN IN →</button>
+  </form>
+
+  <div class="divider"></div>
+  <div class="auth-footer">
+    No account? <a href="{% url 'accounts:register' %}">Create one</a>
+  </div>
+  <p class="hint" style="text-align:center;margin-top:12px;">
+    Demo: register a new account and start exploring
+  </p>
+</div>
+</body>
+</html>

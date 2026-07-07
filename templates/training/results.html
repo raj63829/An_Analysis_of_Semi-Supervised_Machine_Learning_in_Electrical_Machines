@@ -1,0 +1,201 @@
+{% extends "base/layout.html" %}
+{% block title %}Results: {{ result.model_name }} — ElectroSense ML{% endblock %}
+{% block page_title %}Model Results{% endblock %}
+{% block page_subtitle %}{{ result.model_name }}{% endblock %}
+
+{% block content %}
+<!-- Top metrics row -->
+<div class="row g-3 mb-4 fade-up">
+  <div class="col-6 col-md-3">
+    <div class="stat-card accent1">
+      <div class="stat-label">Accuracy</div>
+      <div class="stat-value" style="color:var(--accent);">{{ result.accuracy }}%</div>
+      <div class="stat-sub">Overall correctness</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card accent3">
+      <div class="stat-label">Precision</div>
+      <div class="stat-value" style="color:var(--accent3);">{{ result.precision }}%</div>
+      <div class="stat-sub">Positive predictive value</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card accent4">
+      <div class="stat-label">Recall</div>
+      <div class="stat-value" style="color:var(--accent4);">{{ result.recall }}%</div>
+      <div class="stat-sub">Sensitivity / TPR</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card accent2">
+      <div class="stat-label">F1-Score</div>
+      <div class="stat-value" style="color:var(--accent2);">{{ result.f1_score }}%</div>
+      <div class="stat-sub">Harmonic mean P&R</div>
+    </div>
+  </div>
+</div>
+
+<!-- Training info banner -->
+<div class="card mb-4 fade-up delay-1">
+  <div class="card-body" style="padding:16px 20px;">
+    <div class="d-flex flex-wrap gap-4 align-items-center">
+      <div>
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);">Algorithm</div>
+        <div style="font-family:'Space Mono',monospace;font-size:13px;color:var(--accent);margin-top:3px;">SelfTrainingClassifier</div>
+      </div>
+      <div>
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);">Labeled Ratio</div>
+        <div style="font-family:'Space Mono',monospace;font-size:13px;color:var(--text-primary);margin-top:3px;">{{ result.labeled_ratio|floatformat:0|default:"30" }}%</div>
+      </div>
+      <div>
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);">Labeled Samples</div>
+        <div style="font-family:'Space Mono',monospace;font-size:13px;color:var(--text-primary);margin-top:3px;">{{ result.labeled_samples }}</div>
+      </div>
+      <div>
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);">Unlabeled Samples</div>
+        <div style="font-family:'Space Mono',monospace;font-size:13px;color:var(--text-primary);margin-top:3px;">{{ result.unlabeled_samples }}</div>
+      </div>
+      <div>
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);">Test Samples</div>
+        <div style="font-family:'Space Mono',monospace;font-size:13px;color:var(--text-primary);margin-top:3px;">{{ result.test_samples }}</div>
+      </div>
+      <div class="ms-auto">
+        <a href="{% url 'training:home' %}" class="btn-ghost" style="font-size:12px;padding:8px 16px;">← Back to Training</a>
+        <a href="{% url 'training:compare' %}" class="btn-accent ms-2" style="font-size:12px;padding:8px 16px;">Compare Models →</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Confusion Matrix -->
+  <div class="col-lg-6 fade-up delay-1">
+    <div class="card h-100">
+      <div class="card-header">
+        <i class="bi bi-grid-3x3" style="color:var(--accent);"></i>
+        <h6 class="card-title">Confusion Matrix</h6>
+      </div>
+      <div class="card-body" style="text-align:center;">
+        {% if cm_img %}
+        <img src="data:image/png;base64,{{ cm_img }}" style="max-width:100%;border-radius:8px;" alt="Confusion Matrix"/>
+        {% else %}
+        <div style="color:var(--text-muted);padding:40px;">
+          Retrain the model to view the confusion matrix.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Distribution Chart -->
+  <div class="col-lg-6 fade-up delay-2">
+    <div class="card h-100">
+      <div class="card-header">
+        <i class="bi bi-bar-chart-steps" style="color:var(--accent2);"></i>
+        <h6 class="card-title">Actual vs Predicted Distribution</h6>
+      </div>
+      <div class="card-body" style="text-align:center;">
+        {% if dist_img %}
+        <img src="data:image/png;base64,{{ dist_img }}" style="max-width:100%;border-radius:8px;" alt="Distribution Chart"/>
+        {% else %}
+        <div style="color:var(--text-muted);padding:40px;">
+          Retrain the model to view the distribution chart.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Per-class metrics -->
+{% if result.per_class %}
+<div class="card mt-4 fade-up delay-3">
+  <div class="card-header">
+    <i class="bi bi-list-check" style="color:var(--accent4);"></i>
+    <h6 class="card-title">Per-Class Classification Report</h6>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-responsive">
+      <table class="table mb-0">
+        <thead>
+          <tr>
+            <th>Class</th>
+            <th>Precision</th>
+            <th>Recall</th>
+            <th>F1-Score</th>
+            <th>Support</th>
+            <th>Performance</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cls, metrics in result.per_class.items %}
+          <tr>
+            <td>
+              <span style="font-family:'Space Mono',monospace;font-size:12px;color:var(--text-primary);">{{ cls }}</span>
+            </td>
+            <td style="font-family:'Space Mono',monospace;font-size:12px;color:var(--accent3);">{{ metrics.precision }}%</td>
+            <td style="font-family:'Space Mono',monospace;font-size:12px;color:var(--accent4);">{{ metrics.recall }}%</td>
+            <td style="font-family:'Space Mono',monospace;font-size:12px;color:var(--accent2);">{{ metrics.f1 }}%</td>
+            <td style="font-size:12px;color:var(--text-muted);">{{ metrics.support }}</td>
+            <td style="width:160px;">
+              <div class="progress" style="height:5px;">
+                <div class="progress-bar" style="width:{{ metrics.f1 }}%;background:{% if metrics.f1 >= 80 %}var(--accent4){% elif metrics.f1 >= 60 %}var(--warning){% else %}var(--danger){% endif %};"></div>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Metric comparison chart -->
+<div class="card mt-4 fade-up delay-4">
+  <div class="card-header">
+    <i class="bi bi-activity" style="color:var(--accent3);"></i>
+    <h6 class="card-title">Metrics Radar</h6>
+  </div>
+  <div class="card-body">
+    <div style="max-width:360px;margin:0 auto;">
+      <canvas id="metricsRadar" height="300"></canvas>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+new Chart(document.getElementById('metricsRadar'), {
+  type: 'radar',
+  data: {
+    labels: ['Accuracy', 'Precision', 'Recall', 'F1-Score'],
+    datasets: [{
+      label: '{{ result.model_name|escapejs }}',
+      data: [{{ result.accuracy }}, {{ result.precision }}, {{ result.recall }}, {{ result.f1_score }}],
+      borderColor: '{{ cfg.color|default:"#00d4ff" }}',
+      backgroundColor: '{{ cfg.color|default:"#00d4ff" }}22',
+      borderWidth: 2,
+      pointBackgroundColor: '{{ cfg.color|default:"#00d4ff" }}',
+      pointRadius: 5,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      r: {
+        min: 0, max: 100,
+        grid: { color: '#1e2d45' },
+        ticks: { backdropColor: 'transparent', color: '#8899aa', font: { size: 10 } },
+        pointLabels: { color: '#f0f4f8', font: { size: 12, weight: '600' } },
+        angleLines: { color: '#1e2d45' },
+      }
+    },
+    plugins: { legend: { display: false } }
+  }
+});
+</script>
+{% endblock %}

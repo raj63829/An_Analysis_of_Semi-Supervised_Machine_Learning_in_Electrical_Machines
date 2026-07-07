@@ -1,0 +1,221 @@
+{% extends "base/layout.html" %}
+{% load prediction_extras %}
+{% block title %}Fault Prediction — ElectroSense ML{% endblock %}
+{% block page_title %}Fault Prediction{% endblock %}
+{% block page_subtitle %}Real-time sensor-based diagnosis{% endblock %}
+
+{% block content %}
+{% if error %}
+<div class="alert alert-danger mb-4">⚠️ {{ error }}</div>
+{% endif %}
+
+{% if result %}
+<!-- Result card -->
+<div class="card mb-4 fade-up" style="border-color:{% if fault == 'Healthy' %}rgba(16,185,129,.5){% else %}rgba(239,68,68,.5){% endif %};">
+  <div class="card-body" style="padding:28px;">
+    <div class="row align-items-center">
+      <div class="col-md-6">
+        <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:10px;">DIAGNOSIS RESULT</div>
+        <div style="font-size:42px;margin-bottom:6px;">{% if fault == 'Healthy' %}✅{% else %}⚠️{% endif %}</div>
+        <div style="font-family:'Space Mono',monospace;font-size:28px;font-weight:700;color:{% if fault == 'Healthy' %}#10b981{% else %}#ef4444{% endif %};">
+          {{ fault|cut:"_" }}
+        </div>
+        {% if result.confidence %}
+        <div style="margin-top:10px;">
+          <span style="font-size:12px;color:var(--text-muted);">Confidence: </span>
+          <span style="font-family:'Space Mono',monospace;font-size:16px;color:var(--accent);">{{ result.confidence }}%</span>
+        </div>
+        <div class="progress mt-2" style="height:8px;width:200px;">
+          <div class="progress-bar" style="width:{{ result.confidence }}%;background:{% if fault == 'Healthy' %}#10b981{% else %}#ef4444{% endif %};"></div>
+        </div>
+        {% endif %}
+        <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">Model: {{ model_name }}</div>
+      </div>
+      <div class="col-md-6 mt-3 mt-md-0">
+        {% if alerts %}
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:8px;">MAINTENANCE ALERTS</div>
+        {% for alert in alerts %}
+        <div class="alert alert-warning mb-2" style="font-size:13px;">{{ alert }}</div>
+        {% endfor %}
+        {% else %}
+        <div class="alert alert-success">✅ No maintenance alerts — machine operating normally.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <!-- Input Form -->
+  <div class="col-lg-7 fade-up">
+    <div class="card">
+      <div class="card-header">
+        <i class="bi bi-sliders" style="color:var(--accent);"></i>
+        <h6 class="card-title">Sensor Input Parameters</h6>
+      </div>
+      <div class="card-body">
+        <form method="post" action="{% url 'prediction:run' %}" id="predForm">
+          {% csrf_token %}
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label">SELECT MODEL</label>
+              <select class="form-select" name="model_key">
+                {% for m in available_models %}
+                <option value="{{ m.key }}">{{ m.name }}</option>
+                {% empty %}
+                <option disabled>No trained models — train one first</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">MOTOR TYPE</label>
+              <select class="form-select" name="motor_type">
+                {% for mt in motor_types %}<option value="{{ mt }}" {% if motor_type == mt %}selected{% endif %}>{{ mt }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            {% for field in input_fields %}
+            <div class="col-6 col-md-4">
+              <label class="form-label">{{ field.label|upper }}</label>
+              <input type="number" class="form-control"
+                     name="{{ field.name }}"
+                     min="{{ field.min }}" max="{{ field.max }}" step="{{ field.step }}"
+                     value="{% if input_data %}{{ input_data|get_item:field.name }}{% else %}{{ field.default }}{% endif %}"
+                     required/>
+            </div>
+            {% endfor %}
+          </div>
+
+          <div class="mt-4 d-flex gap-3 flex-wrap">
+            <button type="submit" class="btn-accent"
+                    onclick="showLoading('Running fault diagnosis…')"
+                    {% if not available_models %}disabled{% endif %}>
+              <i class="bi bi-lightning-charge-fill"></i> DIAGNOSE FAULT
+            </button>
+            <button type="button" class="btn-ghost" onclick="loadSampleData('healthy')">Load Healthy Sample</button>
+            <button type="button" class="btn-ghost" onclick="loadSampleData('fault')">Load Fault Sample</button>
+          </div>
+
+          {% if not available_models %}
+          <div class="alert alert-warning mt-3">
+            No trained models available. <a href="{% url 'training:home' %}" style="color:var(--warning);">Train a model first →</a>
+          </div>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="col-lg-5 fade-up delay-1">
+    <div class="card mb-3">
+      <div class="card-header">
+        <i class="bi bi-speedometer2" style="color:var(--accent2);"></i>
+        <h6 class="card-title">Real-time Gauge</h6>
+      </div>
+      <div class="card-body" style="text-align:center;padding:10px 20px 20px;">
+        <div style="position:relative; height:140px; margin:0 auto; max-width:260px; overflow:hidden;">
+          <canvas id="gaugeChart"></canvas>
+        </div>
+        <div class="d-flex justify-content-center gap-3 mt-2" style="font-size:11px;color:var(--text-muted);">
+          <span>🟠 Temp</span><span>🔵 Speed</span><span>🟢 Load</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <i class="bi bi-shield-check" style="color:var(--accent4);"></i>
+        <h6 class="card-title">Maintenance Thresholds</h6>
+      </div>
+      <div class="card-body" style="padding:12px 16px;">
+        <div style="font-size:12px;color:var(--text-secondary);line-height:2.2;">
+          🌡️ Temperature &gt; 75°C → Cooling required<br/>
+          🔥 Bearing Temp &gt; 80°C → Lubrication needed<br/>
+          📳 Vibration &gt; 0.5g → Bearing inspection<br/>
+          ⚡ Current &gt; 30A → Electrical fault check<br/>
+          💧 Humidity &gt; 85% → Insulation risk<br/>
+          ⚠️ Load &gt; 90% → Overload protection<br/>
+          🔧 Hours &gt; 8,000 → Scheduled maintenance
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if recent_preds %}
+<div class="card mt-4 fade-up delay-2">
+  <div class="card-header">
+    <i class="bi bi-clock-history" style="color:var(--text-muted);"></i>
+    <h6 class="card-title">Recent Predictions</h6>
+    <a href="{% url 'prediction:history' %}" style="margin-left:auto;font-size:12px;color:var(--accent);text-decoration:none;">Full History →</a>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <table class="table mb-0">
+      <thead><tr><th>Fault</th><th>Confidence</th><th>Model</th><th>Time</th></tr></thead>
+      <tbody>
+        {% for p in recent_preds %}
+        <tr>
+          <td><span class="badge-status {% if p.predicted_fault == 'Healthy' %}healthy{% elif 'Fault' in p.predicted_fault %}faulty{% else %}warning{% endif %}">
+            {% if p.predicted_fault == 'Healthy' %}✅{% else %}⚠️{% endif %} {{ p.predicted_fault|cut:"_" }}
+          </span></td>
+          <td style="font-family:'Space Mono',monospace;font-size:12px;">{% if p.confidence %}{{ p.confidence }}%{% else %}—{% endif %}</td>
+          <td style="font-size:12px;color:var(--text-muted);">{{ p.model_key }}</td>
+          <td style="font-size:12px;color:var(--text-muted);">{{ p.created_at|timesince }} ago</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const gaugeCtx = document.getElementById('gaugeChart').getContext('2d');
+const gaugeChart = new Chart(gaugeCtx, {
+  type: 'doughnut',
+  data: {
+    datasets: [
+      { data: [55, 45], backgroundColor: ['#ff6b35','#1e2d45'], borderWidth: 0 },
+      { data: [70, 30], backgroundColor: ['#00d4ff','#1e2d45'], borderWidth: 0 },
+      { data: [50, 50], backgroundColor: ['#10b981','#1e2d45'], borderWidth: 0 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '30%', rotation: -90, circumference: 180,
+    plugins: { legend: { display: false }, tooltip: { enabled: false } }
+  }
+});
+
+function updateGauge() {
+  const temp = parseFloat(document.querySelector('[name=temperature_c]')?.value || 55);
+  const speed = parseFloat(document.querySelector('[name=speed_rpm]')?.value || 1450);
+  const load = parseFloat(document.querySelector('[name=load_pct]')?.value || 50);
+  const tP = Math.min(100, (temp/120)*100), sP = Math.min(100,(speed/3000)*100), lP = Math.min(100,load);
+  gaugeChart.data.datasets[0].data = [tP, 100-tP];
+  gaugeChart.data.datasets[1].data = [sP, 100-sP];
+  gaugeChart.data.datasets[2].data = [lP, 100-lP];
+  gaugeChart.update('none');
+}
+
+document.querySelectorAll('input[type=number]').forEach(i => i.addEventListener('input', updateGauge));
+updateGauge();
+
+function loadSampleData(type) {
+  const samples = {
+    healthy: {voltage_v:415,current_a:15,power_kw:7,temperature_c:52,vibration_x:0.18,vibration_y:0.17,vibration_z:0.14,speed_rpm:1450,torque_nm:58,bearing_temp_c:44,ambient_temp_c:25,humidity_pct:48,noise_db:65,operating_hours:4500,load_pct:45},
+    fault: {voltage_v:408,current_a:32,power_kw:12,temperature_c:88,vibration_x:0.72,vibration_y:0.68,vibration_z:0.55,speed_rpm:1380,torque_nm:95,bearing_temp_c:91,ambient_temp_c:28,humidity_pct:87,noise_db:82,operating_hours:9200,load_pct:92}
+  };
+  const data = samples[type];
+  Object.entries(data).forEach(([k,v]) => { const el = document.querySelector(`[name="${k}"]`); if(el) el.value=v; });
+  updateGauge();
+}
+</script>
+{% endblock %}

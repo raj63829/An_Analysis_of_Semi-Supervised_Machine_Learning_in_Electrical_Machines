@@ -1,0 +1,13 @@
+{% extends "base/layout.html" %}
+{% block title %}Training Error{% endblock %}
+{% block page_title %}Training Error{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body" style="text-align:center;padding:60px;">
+    <div style="font-size:48px;margin-bottom:16px;">❌</div>
+    <div style="font-size:18px;color:var(--danger);margin-bottom:12px;">Training Failed</div>
+    <div style="font-size:13px;color:var(--text-muted);max-width:500px;margin:0 auto 24px;font-family:'Space Mono',monospace;background:var(--bg-secondary);padding:16px;border-radius:8px;text-align:left;">{{ error }}</div>
+    <a href="{% url 'training:home' %}" class="btn-accent">← Back to Training</a>
+  </div>
+</div>
+{% endblock %}

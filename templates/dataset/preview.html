@@ -1,0 +1,123 @@
+{% extends "base/layout.html" %}
+{% block title %}Dataset Preview — ElectroSense ML{% endblock %}
+{% block page_title %}Dataset Overview & Preview{% endblock %}
+{% block page_subtitle %}Review Sensor Columns and Statistics{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Stats Cards -->
+  <div class="col-md-6 col-lg-3">
+    <div class="stat-card accent1 fade-up">
+      <div class="stat-icon"><i class="bi bi-file-spreadsheet"></i></div>
+      <div class="stat-label">Total Rows</div>
+      <div class="stat-value">{{ row_count }}</div>
+      <div class="stat-sub">Sensor records loaded</div>
+    </div>
+  </div>
+  <div class="col-md-6 col-lg-3">
+    <div class="stat-card accent2 fade-up delay-1">
+      <div class="stat-icon"><i class="bi bi-layout-three-columns"></i></div>
+      <div class="stat-label">Columns Count</div>
+      <div class="stat-value">{{ col_count }}</div>
+      <div class="stat-sub">Target classes + features</div>
+    </div>
+  </div>
+  <div class="col-md-6 col-lg-6">
+    <div class="card fade-up delay-2" style="background: var(--bg-card);">
+      <div class="card-header">
+        <h6 class="card-title">Next Step Actions</h6>
+      </div>
+      <div class="card-body d-flex gap-3 align-items-center">
+        <a href="{% url 'preprocessing:home' %}" class="btn-accent py-2 w-50 text-center text-decoration-none">
+          <i class="bi bi-gear-wide-connected"></i> Preprocess Dataset
+        </a>
+        <a href="{% url 'dataset:upload' %}" class="btn-ghost py-2 w-50 text-center text-decoration-none">
+          <i class="bi bi-upload"></i> Upload Different CSV
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Table Preview -->
+<div class="card mt-4 fade-up delay-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <div>
+      <i class="bi bi-table" style="color:var(--accent);"></i>
+      <h6 class="card-title d-inline-block">Dataset Preview (First 15 Rows)</h6>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr>
+            {% for col in columns %}
+            <th style="font-family: 'Space Mono', monospace; font-size: 11px;">{{ col }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in preview_data %}
+          <tr>
+            {% for col in columns %}
+            <td style="font-family: 'Space Mono', monospace; font-size: 12px; color: var(--text-secondary);">
+              {% for key, val in row.items %}
+                {% if key == col %}
+                  {{ val }}
+                {% endif %}
+              {% endfor %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Summary statistics -->
+<div class="card mt-4 fade-up delay-4">
+  <div class="card-header">
+    <i class="bi bi-graph-up-arrow" style="color:var(--accent3);"></i>
+    <h6 class="card-title">Descriptive Statistics (Partial Preview)</h6>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            <th>Metric/Feature</th>
+            {% for col in columns|slice:":8" %}
+              {% if col != 'machine_id' and col != 'timestamp' and col != 'motor_type' and col != 'fault_code' and col != 'health_status' %}
+              <th>{{ col }}</th>
+              {% endif %}
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for stat, val_dict in stats_summary.items %}
+            {% if stat in "mean,std,min,max" %}
+            <tr>
+              <td style="font-weight: 700; color: var(--text-primary);">{{ stat|upper }}</td>
+              {% for col in columns|slice:":8" %}
+                {% if col != 'machine_id' and col != 'timestamp' and col != 'motor_type' and col != 'fault_code' and col != 'health_status' %}
+                <td style="font-family: 'Space Mono', monospace;">
+                  {% for key, val in val_dict.items %}
+                    {% if key == col %}
+                      {{ val }}
+                    {% endif %}
+                  {% endfor %}
+                </td>
+                {% endif %}
+              {% endfor %}
+            </tr>
+            {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

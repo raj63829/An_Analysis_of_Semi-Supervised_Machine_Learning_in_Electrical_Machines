@@ -1,0 +1,15 @@
+/* ElectroSense ML — Custom overrides */
+/* All base styles are in base/layout.html <style> block */
+/* Add project-specific overrides here */
+
+.chart-animate {
+  animation: fadeUp 0.5s ease both;
+}
+
+code {
+  background: rgba(0, 212, 255, 0.1);
+  color: var(--accent);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+}

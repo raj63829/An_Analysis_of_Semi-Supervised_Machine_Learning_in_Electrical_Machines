@@ -1,0 +1,72 @@
+{% extends "base/layout.html" %}
+{% block title %}Prediction History{% endblock %}
+{% block page_title %}Prediction History{% endblock %}
+{% block page_subtitle %}All your past fault diagnoses{% endblock %}
+
+{% block content %}
+<div class="card fade-up">
+  <div class="card-header">
+    <i class="bi bi-clock-history" style="color:var(--accent);"></i>
+    <h6 class="card-title">All Predictions ({{ logs|length }})</h6>
+    <a href="{% url 'prediction:home' %}" class="ms-auto btn-ghost" style="font-size:12px;padding:6px 14px;">+ New Prediction</a>
+  </div>
+  {% if logs %}
+  <div class="card-body" style="padding:0;">
+    <table class="table mb-0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Fault Diagnosis</th>
+          <th>Confidence</th>
+          <th>Model</th>
+          <th>Temp °C</th>
+          <th>Vibration X</th>
+          <th>Load %</th>
+          <th>Alert</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in logs %}
+        <tr>
+          <td style="color:var(--text-muted);font-size:11px;">{{ forloop.counter }}</td>
+          <td>
+            <span class="badge-status {% if p.predicted_fault == 'Healthy' %}healthy{% elif 'Fault' in p.predicted_fault or 'Rotor' in p.predicted_fault or 'Stator' in p.predicted_fault %}faulty{% else %}warning{% endif %}">
+              {% if p.predicted_fault == 'Healthy' %}✅{% else %}⚠️{% endif %}
+              {{ p.predicted_fault|cut:"_" }}
+            </span>
+          </td>
+          <td style="font-family:'Space Mono',monospace;font-size:12px;color:var(--accent);">
+            {% if p.confidence %}{{ p.confidence }}%{% else %}—{% endif %}
+          </td>
+          <td style="font-size:12px;color:var(--text-muted);">{{ p.model_key }}</td>
+          <td style="font-size:12px;color:{% if p.input_data.temperature_c > 75 %}#ef4444{% else %}var(--text-secondary){% endif %};">
+            {{ p.input_data.temperature_c|floatformat:1 }}
+          </td>
+          <td style="font-size:12px;color:{% if p.input_data.vibration_x > 0.5 %}#f59e0b{% else %}var(--text-secondary){% endif %};">
+            {{ p.input_data.vibration_x|floatformat:3 }}
+          </td>
+          <td style="font-size:12px;color:{% if p.input_data.load_pct > 90 %}#ef4444{% else %}var(--text-secondary){% endif %};">
+            {{ p.input_data.load_pct|floatformat:1 }}
+          </td>
+          <td>
+            {% if p.maintenance_alert %}
+            <span style="font-size:11px;color:#f59e0b;" title="{{ p.maintenance_alert }}">⚠️ Alert</span>
+            {% else %}
+            <span style="font-size:11px;color:#10b981;">✅ Clear</span>
+            {% endif %}
+          </td>
+          <td style="font-size:11px;color:var(--text-muted);">{{ p.created_at|date:"M d, H:i" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body" style="text-align:center;padding:60px;">
+    <div style="font-size:48px;margin-bottom:16px;">🔍</div>
+    <div style="color:var(--text-muted);">No predictions yet. <a href="{% url 'prediction:home' %}" style="color:var(--accent);">Make your first prediction →</a></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
